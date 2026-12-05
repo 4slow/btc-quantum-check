@@ -1,11 +1,22 @@
 {
   "name": "btc-quantum-check",
   "version": "0.1.0",
-  "description": "Check whether a Bitcoin address has its public key exposed on-chain (quantum exposure).",
+  "description": "Check whether a Bitcoin address has its public key exposed on-chain (quantum exposure). Library, CLI and web page. No dependencies.",
   "type": "module",
   "license": "MIT",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
   "bin": { "btc-quantum-check": "cli.js" },
+  "files": ["index.js", "index.d.ts", "cli.js", "src"],
+  "sideEffects": false,
   "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/4slow/btc-quantum-check.git" },
+  "homepage": "https://4slow.github.io/btc-quantum-check/",
+  "bugs": "https://github.com/4slow/btc-quantum-check/issues",
+  "keywords": ["bitcoin", "quantum", "post-quantum", "address", "public-key", "p2pkh", "segwit", "taproot", "wallet", "security"],
   "scripts": {
     "test": "node --test",
     "start": "node serve.js"

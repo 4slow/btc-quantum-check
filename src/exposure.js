@@ -161,3 +161,28 @@ export function formatBtc(sat) {
   const abs = Math.abs(sat);
   return `${sign}${Math.floor(abs / 1e8)}.${String(abs % 1e8).padStart(8, '0')}`;
 }
+
+/**
+ * Check several addresses, a few at a time. Results come back in input order.
+ * Duplicates are looked up once.
+ */
+export async function checkAddresses(addresses, { concurrency = 4, ...options } = {}) {
+  const list = [...addresses];
+  const unique = [...new Set(list.map((a) => String(a ?? '').trim()))];
+  const byAddress = new Map();
+  let next = 0;
+  const worker = async () => {
+    while (next < unique.length) {
+      const address = unique[next++];
+      byAddress.set(address, await checkAddress(address, options));
+    }
+  };
+  const workers = Math.max(1, Math.min(concurrency, unique.length));
+  await Promise.all(Array.from({ length: workers }, worker));
+  return list.map((a) => byAddress.get(String(a ?? '').trim()));
+}
+
+/** True when the result means coins sit behind a public key that is already visible. */
+export function isExposed(result) {
+  return Boolean(result?.ok) && ['exposed_reused', 'exposed_pending', 'exposed_taproot'].includes(result.status);
+}

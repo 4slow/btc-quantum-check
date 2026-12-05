@@ -40,6 +40,35 @@ node cli.js <address> --lang he
 node cli.js <address> --api https://blockstream.info/api
 ```
 
+### As a library
+
+Not on npm yet. Until it is, install straight from GitHub:
+
+```
+npm install github:4slow/btc-quantum-check
+```
+
+```js
+import { checkAddress, checkAddresses, isExposed } from 'btc-quantum-check';
+
+const result = await checkAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
+// { ok: true, address, type: 'p2wpkh', status: 'empty', balanceSat: 0, txCount: 249, keyRevealed: true }
+
+const results = await checkAddresses(myAddresses, { concurrency: 4 });
+const atRisk = results.filter(isExposed);
+```
+
+| Export | What it does |
+|---|---|
+| `checkAddress(address, options?)` | Looks one address up and classifies it. Never throws for bad input or network errors; check `result.ok`. |
+| `checkAddresses(addresses, options?)` | Same for many addresses, in input order, with a `concurrency` limit. |
+| `isExposed(result)` | `true` when coins sit behind an already-visible public key. |
+| `parseAddress(address)` | Offline validation (Base58Check, Bech32, Bech32m) and address type. |
+| `classify(type, stats)` | The pure rule: address type plus Esplora stats in, status out. Use it if you already have the data. |
+| `MESSAGES` | English and Hebrew text for each status. |
+
+Options: `apiBase` (any Esplora-compatible API, default mempool.space) and `fetchImpl`. TypeScript types are included. Works in Node 20+ and in browsers.
+
 ## Limits you should know
 
 - **"Hidden" is not "quantum-proof".** The key becomes visible the moment you spend, until the transaction confirms. No Bitcoin address is fully quantum-resistant until the network adopts post-quantum signatures.
@@ -61,6 +90,10 @@ Each address you check is sent to a block explorer API to fetch its transaction 
 4. Taproot with a balance is exposed. Otherwise, any spend (confirmed or pending) means the key is revealed; a balance on top of that means exposed.
 
 The logic lives in [`src/exposure.js`](src/exposure.js) and is covered by `npm test`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

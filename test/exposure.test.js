@@ -118,3 +118,38 @@ test('formatBtc', () => {
   assert.equal(formatBtc(150000000), '1.50000000');
   assert.equal(formatBtc(0), '0.00000000');
 });
+
+test('checkAddresses keeps input order, dedupes lookups and limits concurrency', async () => {
+  const { checkAddresses } = await import('../index.js');
+  let calls = 0, active = 0, peak = 0;
+  const fetchImpl = async (url) => {
+    calls++; active++; peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+    const funded = url.endsWith(P2TR) ? 5000 : 0;
+    return { ok: true, json: async () => stats(funded ? { funded_txo_count: 1, funded_txo_sum: funded, tx_count: 1 } : {}) };
+  };
+  const results = await checkAddresses([P2WPKH, 'bad', P2TR, P2WPKH, P2PKH, P2SH, P2WSH], { fetchImpl, concurrency: 2 });
+  assert.deepEqual(results.map((r) => r.ok ? r.status : r.error),
+    ['unused', 'unsupported', 'exposed_taproot', 'unused', 'unused', 'unused', 'unused']);
+  assert.equal(calls, 5);
+  assert.ok(peak <= 2, `peak concurrency was ${peak}`);
+  assert.deepEqual(await checkAddresses([], { fetchImpl }), []);
+});
+
+test('isExposed', async () => {
+  const { isExposed } = await import('../index.js');
+  assert.equal(isExposed({ ok: true, status: 'exposed_reused' }), true);
+  assert.equal(isExposed({ ok: true, status: 'exposed_taproot' }), true);
+  assert.equal(isExposed({ ok: true, status: 'hidden' }), false);
+  assert.equal(isExposed({ ok: false, error: 'api_error' }), false);
+  assert.equal(isExposed(undefined), false);
+});
+
+test('index.d.ts declares every runtime export', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const dts = await readFile(new URL('../index.d.ts', import.meta.url), 'utf8');
+  for (const name of Object.keys(await import('../index.js'))) {
+    assert.match(dts, new RegExp(`export (declare )?(function|const) ${name}\\b`), `${name} missing from index.d.ts`);
+  }
+});
