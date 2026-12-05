@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin quantum exposure check</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1c1b19; --muted:#6b675f; --line:#dedbd3; --ok:#1f7a4d; --bad:#b3261e; --neutral:#6b675f; --accent:#c96a12; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151412; --card:#1f1e1b; --ink:#eeebe4; --muted:#a09b90; --line:#34322d; --ok:#5fd09a; --bad:#ff8a80; --neutral:#a09b90; --accent:#f2a14a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+  h1 { font-size: 1.6rem; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; }
+  #lang { background: none; border: 1px solid var(--line); color: var(--ink); padding: 4px 12px; white-space: nowrap; }
+  textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:14px/1.5 ui-monospace, Consolas, monospace; direction:ltr; resize:vertical; }
+  #go { margin-top:12px; background:var(--accent); color:#fff; border:0; padding:10px 22px; font-weight:600; }
+  #go:disabled { opacity:.6; cursor:wait; }
+  .warn { margin-top:14px; font-size:.9rem; color:var(--muted); }
+  #results { margin-top: 28px; display:grid; gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-inline-start:5px solid var(--neutral); border-radius:8px; padding:14px 16px; }
+  .card.ok { border-inline-start-color: var(--ok); }
+  .card.bad { border-inline-start-color: var(--bad); }
+  .addr { font:13px ui-monospace, Consolas, monospace; direction:ltr; text-align:start; overflow-wrap:anywhere; color:var(--muted); }
+  .title { font-weight:700; font-size:1.1rem; margin:4px 0; }
+  .ok .title { color: var(--ok); } .bad .title { color: var(--bad); }
+  .meta { font-size:.88rem; color:var(--muted); margin-top:6px; }
+  details { margin-top: 36px; color: var(--muted); font-size:.92rem; }
+  summary { cursor:pointer; color:var(--ink); font-weight:600; }
+  footer { margin-top: 28px; font-size:.85rem; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 data-t="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+    </div>
+    <button id="lang" type="button"></button>
+  </header>
+
+  <label for="input" data-t="label"></label>
+  <textarea id="input" spellcheck="false" autocomplete="off" placeholder="bc1q…"></textarea>
+  <button id="go" type="button" data-t="go"></button>
+  <p class="warn" data-t="warn"></p>
+
+  <section id="results" aria-live="polite"></section>
+
+  <details>
+    <summary data-t="howTitle"></summary>
+    <p data-t="how1"></p>
+    <p data-t="how2"></p>
+    <p data-t="how3"></p>
+  </details>
+  <footer data-t="privacy"></footer>
+</main>
+
+<script type="module">
+import { checkAddress, formatBtc } from './src/exposure.js';
+import { MESSAGES, EXPOSED } from './src/messages.js';
+
+const UI = {
+  en: {
+    h1: 'Is your Bitcoin address quantum-exposed?',
+    lead: 'A quantum computer would need an address\'s public key to attack it. This checks whether that key is already public.',
+    label: 'Bitcoin addresses, one per line',
+    go: 'Check', checking: 'Checking…',
+    warn: 'Paste public addresses only. Never type a seed phrase or private key into this or any other website.',
+    howTitle: 'What the results mean, and what they do not',
+    how1: 'Most address types store only a hash of the public key. The key itself appears on the blockchain the first time the address spends. An address that has only received coins is "hidden"; one that has spent and still holds coins is "exposed". Taproot addresses (bc1p…) are always exposed.',
+    how2: '"Hidden" is not the same as quantum-proof. The key becomes visible the moment you spend, until the transaction confirms. No Bitcoin address is fully quantum-resistant until the network adopts post-quantum signatures.',
+    how3: 'The check cannot see keys revealed outside this address, for example the same key used in a different address type, or a signed message you published.',
+    privacy: 'Addresses you check are sent to mempool.space to look up their history, and nowhere else. Nothing is stored by this page.',
+    langButton: 'עברית',
+  },
+  he: {
+    h1: 'האם כתובת הביטקוין שלכם חשופה לקוונטום?',
+    lead: 'מחשב קוונטי צריך את המפתח הציבורי של כתובת כדי לתקוף אותה. הכלי בודק אם המפתח הזה כבר גלוי.',
+    label: 'כתובות ביטקוין, אחת בכל שורה',
+    go: 'בדיקה', checking: 'בודק…',
+    warn: 'הדביקו כתובות ציבוריות בלבד. לעולם אל תקלידו seed או מפתח פרטי באתר הזה או בכל אתר אחר.',
+    howTitle: 'מה התוצאות אומרות, ומה לא',
+    how1: 'רוב סוגי הכתובות שומרים רק hash של המפתח הציבורי. המפתח עצמו מופיע בבלוקצ\'יין בפעם הראשונה ששולחים מהכתובת. כתובת שרק קיבלה מטבעות היא "מוסתרת"; כתובת ששלחו ממנה ועדיין יש בה מטבעות היא "חשופה". כתובות Taproot (bc1p…) חשופות תמיד.',
+    how2: '"מוסתר" אינו "חסין לקוונטום". המפתח נחשף ברגע השליחה, עד שהעסקה מאושרת. אף כתובת ביטקוין אינה חסינה לגמרי עד שהרשת תאמץ חתימות עמידות לקוונטום.',
+    how3: 'הבדיקה לא רואה מפתחות שנחשפו מחוץ לכתובת הזו, למשל אותו מפתח בסוג כתובת אחר, או הודעה חתומה שפרסמתם.',
+    privacy: 'הכתובות שאתם בודקים נשלחות ל-mempool.space כדי לשלוף את ההיסטוריה שלהן, ולא לשום מקום אחר. הדף לא שומר דבר.',
+    langButton: 'English',
+  },
+};
+
+let lang = (navigator.language || '').startsWith('he') ? 'he' : 'en';
+let lastResults = [];
+const $ = (id) => document.getElementById(id);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderResults() {
+  const t = MESSAGES[lang];
+  const box = $('results');
+  box.replaceChildren();
+  for (const r of lastResults) {
+    const card = el('div', 'card');
+    card.append(el('div', 'addr', r.address));
+    if (!r.ok) {
+      card.classList.add('bad');
+      card.append(el('div', 'title', t.error[r.error] ?? r.error));
+      if (r.detail) card.append(el('div', 'meta', r.detail));
+    } else {
+      if (EXPOSED.has(r.status)) card.classList.add('bad');
+      else if (r.status === 'hidden') card.classList.add('ok');
+      const [title, text] = t.status[r.status];
+      card.append(el('div', 'title', title), el('div', '', text));
+      if (r.status === 'empty' && r.keyRevealed) card.append(el('div', '', t.keyWasRevealed));
+      card.append(el('div', 'meta', `${t.type[r.type]} · ${t.balance}: ⁦${formatBtc(r.balanceSat)} BTC⁩ · ${t.transactions}: ${r.txCount}`));
+    }
+    box.append(card);
+  }
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  document.title = UI[lang].h1;
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = UI[lang][node.dataset.t];
+  $('lang').textContent = UI[lang].langButton;
+  renderResults();
+}
+
+$('lang').addEventListener('click', () => { lang = lang === 'en' ? 'he' : 'en'; applyLanguage(); });
+
+$('go').addEventListener('click', async () => {
+  const addresses = [...new Set($('input').value.split(/[\s,;]+/).filter(Boolean))].slice(0, 50);
+  if (addresses.length === 0) return;
+  const button = $('go');
+  button.disabled = true;
+  button.textContent = UI[lang].checking;
+  try {
+    lastResults = [];
+    for (const address of addresses) {
+      lastResults.push(await checkAddress(address));
+      renderResults();
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = UI[lang].go;
+  }
+});
+
+applyLanguage();
+</script>
+</body>
+</html>

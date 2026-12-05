@@ -1,0 +1,13 @@
+{
+  "name": "btc-quantum-check",
+  "version": "0.1.0",
+  "description": "Check whether a Bitcoin address has its public key exposed on-chain (quantum exposure).",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "btc-quantum-check": "cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "start": "node serve.js"
+  }
+}
