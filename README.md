@@ -4,6 +4,8 @@ Check whether a Bitcoin address has its **public key exposed on-chain**.
 
 A quantum computer running Shor's algorithm would need an address's public key to derive its private key. Most Bitcoin address types publish only a *hash* of the key, and the key itself appears on the blockchain the first time the address spends. This tool tells you which of your addresses are in which state.
 
+**Try it in the browser: https://4slow.github.io/btc-quantum-check/**
+
 It needs public addresses only. **Never enter a seed phrase or private key, here or anywhere.**
 
 ## What it reports
@@ -25,7 +27,7 @@ It needs public addresses only. **Never enter a seed phrase or private key, here
 npm start
 ```
 
-Then open http://localhost:4173. The page is static (`index.html` plus `src/`), so it can also be hosted on GitHub Pages or any static host. It has English and Hebrew.
+The hosted version is at https://4slow.github.io/btc-quantum-check/. To run it yourself, use the command above and open http://localhost:4173. The page is static (`index.html` plus `src/`) and has English and Hebrew.
 
 ### Command line
 
