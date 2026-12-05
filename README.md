@@ -1,5 +1,7 @@
 # btc-quantum-check
 
+[![npm](https://img.shields.io/npm/v/btc-quantum-check)](https://www.npmjs.com/package/btc-quantum-check) [![test](https://github.com/4slow/btc-quantum-check/actions/workflows/test.yml/badge.svg)](https://github.com/4slow/btc-quantum-check/actions/workflows/test.yml)
+
 Check whether a Bitcoin address has its **public key exposed on-chain**.
 
 A quantum computer running Shor's algorithm would need an address's public key to derive its private key. Most Bitcoin address types publish only a *hash* of the key, and the key itself appears on the blockchain the first time the address spends. This tool tells you which of your addresses are in which state.
@@ -31,21 +33,19 @@ The hosted version is at https://4slow.github.io/btc-quantum-check/. To run it y
 
 ### Command line
 
-Requires Node.js 20 or newer. No dependencies to install.
+Requires Node.js 20 or newer. Nothing to install:
 
 ```
-node cli.js bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4
-node cli.js <address> <address> --json
-node cli.js <address> --lang he
-node cli.js <address> --api https://blockstream.info/api
+npx btc-quantum-check bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4
+npx btc-quantum-check <address> <address> --json
+npx btc-quantum-check <address> --lang he
+npx btc-quantum-check <address> --api https://blockstream.info/api
 ```
 
 ### As a library
 
-Not on npm yet. Until it is, install straight from GitHub:
-
 ```
-npm install github:4slow/btc-quantum-check
+npm install btc-quantum-check
 ```
 
 ```js
